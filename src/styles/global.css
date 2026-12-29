@@ -320,7 +320,7 @@ button:disabled {
   font-size: 13px;
   font-weight: 700;
   color: var(--ink-primary);
-  max-width: 300px;
+  max-width: 350px;
 }
 
 .stat-chip {
@@ -734,6 +734,9 @@ button:disabled {
   z-index: 200;
   animation: toastIn 0.25s var(--ease-out-expo);
   white-space: nowrap;
+}
+body.stage-mode .toast-banner {
+  bottom: 72px;
 }
 @keyframes toastIn {
   from {
