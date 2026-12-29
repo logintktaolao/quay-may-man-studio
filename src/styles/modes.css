@@ -7,6 +7,8 @@
   display: flex;
   flex-direction: column;
   min-height: 100%;
+  min-width: 0;
+  max-width: 100%;
   padding: 16px 20px 20px;
   gap: 14px;
 }
@@ -18,6 +20,8 @@
   flex-wrap: wrap;
   gap: 10px;
   flex-shrink: 0;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .mode-toolbar-group {
@@ -25,6 +29,8 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 8px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .mode-hint-bar {
@@ -824,9 +830,30 @@ body.stage-mode .wheel-wrap {
 
 /* Responsive tweaks */
 @media (max-width: 720px) {
+  .mode-container {
+    padding: 12px 12px 16px;
+    gap: 12px;
+  }
+  .mode-toolbar {
+    gap: 8px;
+  }
+  .mode-toolbar-group {
+    width: 100%;
+  }
   .wheel-stage {
     flex-direction: column;
     gap: 16px;
+  }
+  .wheel-wrap {
+    width: min(330px, calc(100vw - 48px));
+  }
+  body.stage-mode .wheel-wrap {
+    width: min(350px, calc(100vw - 32px));
+  }
+  .wheel-center-btn {
+    width: 64px;
+    height: 64px;
+    font-size: 12px;
   }
   .wheel-side-cta {
     max-width: 100%;
@@ -834,7 +861,41 @@ body.stage-mode .wheel-wrap {
     align-items: center;
     text-align: center;
   }
+  .slot-single-cabinet {
+    padding: 18px 12px;
+    gap: 14px;
+  }
   .slot-code-reels {
     gap: 5px;
+  }
+  .slot-reel-cell {
+    width: clamp(40px, 12vw, 66px);
+    height: clamp(54px, 15vw, 88px);
+    font-size: clamp(22px, 6.5vw, 40px);
+  }
+  .slot-batch-grid {
+    grid-template-columns: 1fr;
+  }
+  .mystery-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .cards-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .scratch-card-frame {
+    height: 220px;
+  }
+  .scratch-progress {
+    flex-wrap: wrap;
+  }
+  .race-canvas-wrap {
+    height: 360px;
+    min-height: 320px;
+  }
+  .teams-grid,
+  .santa-grid {
+    grid-template-columns: 1fr;
   }
 }

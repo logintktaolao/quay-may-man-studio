@@ -60,6 +60,7 @@ interface SidebarProps {
   onRemoveLogo: () => void;
   onExportBackup: () => void;
   onImportBackup: (file: File) => void;
+  onClose: () => void;
   notify: (msg: string) => void;
 }
 
@@ -89,6 +90,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onRemoveLogo,
   onExportBackup,
   onImportBackup,
+  onClose,
   notify,
 }) => {
   const [search, setSearch] = useState('');
@@ -193,6 +195,17 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   return (
     <aside className={`sidebar ${open ? '' : 'collapsed'}`} aria-label="Bảng quản lý dữ liệu">
+      <div className="sidebar-mobile-header">
+        <span className="sidebar-mobile-title">Quản lý sự kiện</span>
+        <button
+          id="btn-close-sidebar-mobile"
+          type="button"
+          className="btn btn-secondary btn-sm"
+          onClick={onClose}
+        >
+          <X size={15} /> Đóng
+        </button>
+      </div>
       <div className="sidebar-tabs" role="tablist">
         <button
           id="sidebar-tab-list"
@@ -341,7 +354,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             </button>
           </div>
 
-          <div style={{ fontSize: 12, color: 'var(--ink-muted)', fontWeight: 600 }}>
+          <div style={{ fontSize: 12, color: 'var(--ink-muted)', fontWeight: 600, whiteSpace: 'normal', overflowWrap: 'anywhere' }}>
             Đang chọn quay: <strong style={{ color: 'var(--ink-primary)' }}>{activeCount}</strong> /{' '}
             {participants.length} người · Số bên phải là <strong style={{ color: 'var(--ink-primary)' }}>trọng số</strong>
           </div>

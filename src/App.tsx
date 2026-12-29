@@ -29,7 +29,9 @@ import { uid } from './utils/random';
 
 export function App() {
   const [state, setState] = useState<PersistedAppState>(() => loadAppState());
-  const [sidebarOpen, setSidebarOpen] = useState<boolean>(true);
+  const [sidebarOpen, setSidebarOpen] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.innerWidth > 960 : true
+  );
   const [sidebarTab, setSidebarTab] = useState<SidebarTab>('list');
   const [stageMode, setStageMode] = useState<boolean>(false);
   const [pendingReveal, setPendingReveal] = useState<PendingWinnerReveal | null>(null);
@@ -445,10 +447,19 @@ export function App() {
           </section>
         </div>
 
+        {sidebarOpen && !stageMode && (
+          <div
+            className="sidebar-backdrop"
+            aria-hidden="true"
+            onClick={() => setSidebarOpen(false)}
+          />
+        )}
+
         <Sidebar
           open={sidebarOpen}
           tab={sidebarTab}
           onTabChange={setSidebarTab}
+          onClose={() => setSidebarOpen(false)}
           participants={state.participants}
           onParticipantsChange={(participants: Participant[]) =>
             setState((prev) => ({ ...prev, participants }))
