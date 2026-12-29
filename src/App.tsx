@@ -19,6 +19,7 @@ import {
   type PendingWinnerReveal,
   type PersistedAppState,
   type Prize,
+  type PrizeOrder,
   type ThemeId,
 } from './types';
 import { clonePreset } from './data/presets';
@@ -132,10 +133,35 @@ export function App() {
     [state.participants]
   );
 
+  const orderedPrizes = useMemo(
+    () => (state.settings.prizeOrder === 'asc' ? [...state.prizes].reverse() : state.prizes),
+    [state.prizes, state.settings.prizeOrder]
+  );
+
   const selectedPrize = useMemo(() => {
-    if (state.prizes.length === 0) return null;
-    return state.prizes.find((p) => p.id === state.selectedPrizeId) ?? state.prizes[0];
-  }, [state.prizes, state.selectedPrizeId]);
+    if (orderedPrizes.length === 0) return null;
+    return orderedPrizes.find((p) => p.id === state.selectedPrizeId) ?? orderedPrizes[0];
+  }, [orderedPrizes, state.selectedPrizeId]);
+
+  const handlePrizeOrderChange = useCallback(
+    (order: PrizeOrder) => {
+      setState((prev) => {
+        const nextOrdered = order === 'asc' ? [...prev.prizes].reverse() : prev.prizes;
+        const firstAvail = nextOrdered.find((p) => p.remainingQuantity > 0) ?? nextOrdered[0];
+        return {
+          ...prev,
+          selectedPrizeId: firstAvail?.id ?? null,
+          settings: { ...prev.settings, prizeOrder: order },
+        };
+      });
+      notify(
+        order === 'asc'
+          ? 'Thứ tự quay giải: Từ thấp đến cao'
+          : 'Thứ tự quay giải: Từ cao xuống thấp'
+      );
+    },
+    [notify]
+  );
 
   const handleCelebrate = useCallback(
     (grand: boolean) => {
@@ -185,7 +211,9 @@ export function App() {
         if (prizeId) {
           const updated = nextPrizes.find((pr) => pr.id === prizeId);
           if (updated && updated.remainingQuantity === 0) {
-            const nextAvail = nextPrizes.find((pr) => pr.remainingQuantity > 0);
+            const orderedNext =
+              prev.settings.prizeOrder === 'asc' ? [...nextPrizes].reverse() : nextPrizes;
+            const nextAvail = orderedNext.find((pr) => pr.remainingQuantity > 0);
             if (nextAvail) nextSelectedPrizeId = nextAvail.id;
           }
         }
@@ -240,19 +268,25 @@ export function App() {
 
   const handleLoadPreset = (preset: EventPreset) => {
     const cloned = clonePreset(preset);
-    setState((prev) => ({
-      ...prev,
-      activePresetId: cloned.id,
-      participants: cloned.participants,
-      prizes: cloned.prizes,
-      selectedPrizeId: cloned.prizes[0]?.id ?? null,
-      settings: {
-        ...prev.settings,
-        theme: cloned.theme,
-        eventTitle: cloned.eventTitle,
-        eventSubtitle: cloned.eventSubtitle,
-      },
-    }));
+    setState((prev) => {
+      const initialPrize =
+        prev.settings.prizeOrder === 'asc'
+          ? cloned.prizes[cloned.prizes.length - 1]
+          : cloned.prizes[0];
+      return {
+        ...prev,
+        activePresetId: cloned.id,
+        participants: cloned.participants,
+        prizes: cloned.prizes,
+        selectedPrizeId: initialPrize?.id ?? null,
+        settings: {
+          ...prev.settings,
+          theme: cloned.theme,
+          eventTitle: cloned.eventTitle,
+          eventSubtitle: cloned.eventSubtitle,
+        },
+      };
+    });
     notify(`Đã mở kịch bản "${cloned.name}"`);
   };
 
@@ -353,10 +387,14 @@ export function App() {
 
           {state.mode !== 'teams' && (
             <PrizeBar
-              prizes={state.prizes}
+              prizes={orderedPrizes}
               selectedPrizeId={selectedPrize?.id ?? null}
               onSelectPrize={(selectedPrizeId) =>
                 setState((prev) => ({ ...prev, selectedPrizeId }))
+              }
+              prizeOrder={state.settings.prizeOrder}
+              onTogglePrizeOrder={() =>
+                handlePrizeOrderChange(state.settings.prizeOrder === 'desc' ? 'asc' : 'desc')
               }
               activeCount={activeParticipants.length}
               totalCount={state.participants.length}
@@ -465,6 +503,9 @@ export function App() {
             setState((prev) => ({ ...prev, participants }))
           }
           prizes={state.prizes}
+          orderedPrizes={orderedPrizes}
+          prizeOrder={state.settings.prizeOrder}
+          onPrizeOrderChange={handlePrizeOrderChange}
           selectedPrizeId={selectedPrize?.id ?? null}
           onSelectPrize={(selectedPrizeId) =>
             setState((prev) => ({ ...prev, selectedPrizeId }))

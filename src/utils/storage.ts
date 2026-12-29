@@ -10,7 +10,8 @@ export function buildDefaultState(): PersistedAppState {
     settings: {
       soundEnabled: true,
       autoRemoveWinner: true,
-      spinDurationSec: 5,
+      spinDurationSec: 6,
+      prizeOrder: 'desc',
       theme: 'office',
       eventTitle: first.eventTitle,
       eventSubtitle: first.eventSubtitle,

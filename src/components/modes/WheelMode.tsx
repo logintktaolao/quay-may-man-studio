@@ -84,9 +84,11 @@ export const WheelMode: React.FC<WheelModeProps> = ({
   const lastTriggerRef = useRef(triggerCount);
   const lastWedgeRef = useRef(-1);
   const kickTimerRef = useRef<number | null>(null);
+  const settleTimerRef = useRef<number | null>(null);
 
   const [isSpinning, setIsSpinning] = useState(false);
-  const [pointerKick, setPointerKick] = useState(false);
+  const [suspensePhase, setSuspensePhase] = useState(false);
+  const [pointerKick, setPointerKick] = useState<'none' | 'soft' | 'hard'>('none');
   const [pointerName, setPointerName] = useState<string>('');
   const [canvasSize, setCanvasSize] = useState(480);
 
@@ -199,16 +201,28 @@ export const WheelMode: React.FC<WheelModeProps> = ({
       ctx.strokeStyle = 'rgba(255,255,255,0.35)';
       ctx.stroke();
 
-      // Outer rim pegs
-      const pegCount = Math.min(36, Math.max(12, wedges.length));
-      for (let i = 0; i < pegCount; i++) {
-        const angle = (i / pegCount) * TAU + rotation;
-        const px = cx + Math.cos(angle) * (radius + rimThickness / 2);
-        const py = cy + Math.sin(angle) * (radius + rimThickness / 2);
-        ctx.beginPath();
-        ctx.arc(px, py, Math.max(2.6, rimThickness * 0.22), 0, TAU);
-        ctx.fillStyle = pegColor;
-        ctx.fill();
+      // Outer rim pegs aligned with wedge boundaries when readable
+      if (wedges.length <= 48 && wedges.length > 0) {
+        for (let i = 0; i < wedges.length; i++) {
+          const angle = wedges[i].start + rotation;
+          const px = cx + Math.cos(angle) * (radius + rimThickness / 2);
+          const py = cy + Math.sin(angle) * (radius + rimThickness / 2);
+          ctx.beginPath();
+          ctx.arc(px, py, Math.max(2.6, rimThickness * 0.23), 0, TAU);
+          ctx.fillStyle = pegColor;
+          ctx.fill();
+        }
+      } else {
+        const pegCount = 36;
+        for (let i = 0; i < pegCount; i++) {
+          const angle = (i / pegCount) * TAU + rotation;
+          const px = cx + Math.cos(angle) * (radius + rimThickness / 2);
+          const py = cy + Math.sin(angle) * (radius + rimThickness / 2);
+          ctx.beginPath();
+          ctx.arc(px, py, Math.max(2.6, rimThickness * 0.22), 0, TAU);
+          ctx.fillStyle = pegColor;
+          ctx.fill();
+        }
       }
 
       ctx.restore();
@@ -253,27 +267,116 @@ export const WheelMode: React.FC<WheelModeProps> = ({
     if (winIdx < 0) return;
 
     const targetWedge = wedges[winIdx];
-    // Safe margin inside the winning wedge (15% .. 85%)
-    const targetLocal = targetWedge.start + (0.15 + 0.7 * cryptoRandomFloat()) * targetWedge.span;
-    const desiredMod = (((POINTER_ANGLE - targetLocal) % TAU) + TAU) % TAU;
+    const useSuspense = spinDurationSec >= 6 && wedges.length >= 2;
     const startRot = rotationRef.current;
     const currentMod = ((startRot % TAU) + TAU) % TAU;
-    let deltaMod = desiredMod - currentMod;
-    if (deltaMod <= 0) deltaMod += TAU;
 
-    const extraTurns = 6 + Math.floor(spinDurationSec / 2);
-    const endRot = startRot + extraTurns * TAU + deltaMod;
+    let endRot = startRot;
+    let mainDist = 0;
+    let tSplit = 1;
+    let epsilon = 0;
+    let phase2Lut: number[] = [];
+
+    if (useSuspense) {
+      // Clockwise rotation decreases wheel-local pointer angle, so pointer enters targetWedge from targetWedge.end
+      const prevWedge = wedges[(winIdx + 1) % wedges.length];
+      const creepIn = Math.min(targetWedge.span * (0.14 + 0.22 * cryptoRandomFloat()), 0.22);
+      const targetLocal = targetWedge.end - creepIn;
+      const prePegGap = Math.min(prevWedge.span * (0.28 + 0.14 * cryptoRandomFloat()), 0.13);
+      const creepTotal = prePegGap + creepIn;
+
+      const desiredMod = (((POINTER_ANGLE - targetLocal) % TAU) + TAU) % TAU;
+      let deltaMod = desiredMod - currentMod;
+      if (deltaMod <= 0) deltaMod += TAU;
+
+      const extraTurns = spinDurationSec >= 12 ? 13 : spinDurationSec >= 9 ? 10 : 7;
+      endRot = startRot + extraTurns * TAU + deltaMod;
+      mainDist = endRot - startRot - creepTotal;
+      tSplit = spinDurationSec >= 12 ? 0.75 : spinDurationSec >= 9 ? 0.74 : 0.72;
+
+      // Match entry velocity across tSplit (C1 continuity) into a monotonic peg-crawl bump
+      const v0Target = 0.16 * creepTotal;
+      epsilon = Math.min(0.025, (v0Target * tSplit) / ((1 - tSplit) * mainDist));
+      const v0 = (epsilon * mainDist * (1 - tSplit)) / tSplit;
+
+      const samples = 120;
+      const ds = 1 / samples;
+      const baseVals: number[] = [];
+      const bumpVals: number[] = [];
+      for (let k = 0; k <= samples; k++) {
+        const s = k * ds;
+        baseVals.push(v0 * Math.pow(1 - s, 2.2));
+        bumpVals.push(Math.exp(-Math.pow((s - 0.62) / 0.18, 2)) * Math.sin(Math.PI * s));
+      }
+
+      let i1 = 0;
+      let i2 = 0;
+      for (let k = 0; k < samples; k++) {
+        i1 += 0.5 * (baseVals[k] + baseVals[k + 1]) * ds;
+        i2 += 0.5 * (bumpVals[k] + bumpVals[k + 1]) * ds;
+      }
+      const amp = i2 > 0 ? Math.max(0, (creepTotal - i1) / i2) : 0;
+
+      phase2Lut = [0];
+      let acc = 0;
+      for (let k = 0; k < samples; k++) {
+        const vA = baseVals[k] + amp * bumpVals[k];
+        const vB = baseVals[k + 1] + amp * bumpVals[k + 1];
+        acc += 0.5 * (vA + vB) * ds;
+        phase2Lut.push(acc);
+      }
+      const scale = acc > 0 ? creepTotal / acc : 1;
+      for (let k = 1; k <= samples; k++) {
+        phase2Lut[k] *= scale;
+      }
+      phase2Lut[samples] = creepTotal;
+    } else {
+      const targetLocal = targetWedge.start + (0.18 + 0.64 * cryptoRandomFloat()) * targetWedge.span;
+      const desiredMod = (((POINTER_ANGLE - targetLocal) % TAU) + TAU) % TAU;
+      let deltaMod = desiredMod - currentMod;
+      if (deltaMod <= 0) deltaMod += TAU;
+      const extraTurns = 5;
+      endRot = startRot + extraTurns * TAU + deltaMod;
+    }
+
     const durationMs = spinDurationSec * 1000;
     const startTime = performance.now();
 
+    if (settleTimerRef.current !== null) {
+      window.clearTimeout(settleTimerRef.current);
+      settleTimerRef.current = null;
+    }
     setIsSpinning(true);
+    setSuspensePhase(false);
     lastWedgeRef.current = findWedgeAtPointer(startRot);
 
+    let enteredSuspense = false;
     const frame = (now: number) => {
       const t = Math.min(1, (now - startTime) / durationMs);
-      // Quintic ease-out for thrilling slow-down
-      const eased = 1 - Math.pow(1 - t, 5);
-      const rot = startRot + (endRot - startRot) * eased;
+      let rot: number;
+
+      if (useSuspense) {
+        if (t <= tSplit) {
+          const u = t / tSplit;
+          const p1 = (1 - epsilon) * (1 - Math.pow(1 - u, 3.5)) + epsilon * u;
+          rot = startRot + mainDist * p1;
+        } else {
+          if (!enteredSuspense) {
+            enteredSuspense = true;
+            setSuspensePhase(true);
+          }
+          const s = Math.min(1, (t - tSplit) / (1 - tSplit));
+          const pos = s * (phase2Lut.length - 1);
+          const idx = Math.min(phase2Lut.length - 2, Math.floor(pos));
+          const frac = pos - idx;
+          const phase2Delta = phase2Lut[idx] + (phase2Lut[idx + 1] - phase2Lut[idx]) * frac;
+          rot = startRot + mainDist + phase2Delta;
+        }
+      } else {
+        const eased = 1 - Math.pow(1 - t, 4);
+        rot = startRot + (endRot - startRot) * eased;
+      }
+
       rotationRef.current = rot;
       drawWheel(rot);
 
@@ -281,27 +384,34 @@ export const WheelMode: React.FC<WheelModeProps> = ({
       if (curIdx !== lastWedgeRef.current && curIdx >= 0) {
         lastWedgeRef.current = curIdx;
         setPointerName(wedges[curIdx]?.participant.name ?? '');
-        const pitch = 0.9 + (1 - t) * 0.35;
+        const isFinalCreep = useSuspense && t >= tSplit;
+        const pitch = isFinalCreep ? 0.78 : 0.9 + (1 - t) * 0.35;
         playTick(pitch);
-        setPointerKick(true);
+        setPointerKick(isFinalCreep ? 'hard' : 'soft');
         if (kickTimerRef.current) window.clearTimeout(kickTimerRef.current);
-        kickTimerRef.current = window.setTimeout(() => setPointerKick(false), 65);
+        kickTimerRef.current = window.setTimeout(() => setPointerKick('none'), isFinalCreep ? 130 : 65);
       }
 
       if (t < 1) {
         rafRef.current = requestAnimationFrame(frame);
       } else {
         rafRef.current = null;
-        setIsSpinning(false);
+        rotationRef.current = endRot;
+        drawWheel(endRot);
         setPointerName(targetWedge.participant.name);
-        onWinnerPicked({
-          mode: 'wheel',
-          prizeId: selectedPrize?.id,
-          prizeName: selectedPrize
-            ? `${selectedPrize.tier ? `${selectedPrize.tier} — ` : ''}${selectedPrize.name}`
-            : 'Vòng quay may mắn',
-          winners: [targetWedge.participant],
-        });
+        settleTimerRef.current = window.setTimeout(() => {
+          settleTimerRef.current = null;
+          setIsSpinning(false);
+          setSuspensePhase(false);
+          onWinnerPicked({
+            mode: 'wheel',
+            prizeId: selectedPrize?.id,
+            prizeName: selectedPrize
+              ? `${selectedPrize.tier ? `${selectedPrize.tier} — ` : ''}${selectedPrize.name}`
+              : 'Vòng quay may mắn',
+            winners: [targetWedge.participant],
+          });
+        }, useSuspense ? 350 : 150);
       }
     };
 
@@ -331,6 +441,7 @@ export const WheelMode: React.FC<WheelModeProps> = ({
     return () => {
       if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
       if (kickTimerRef.current !== null) window.clearTimeout(kickTimerRef.current);
+      if (settleTimerRef.current !== null) window.clearTimeout(settleTimerRef.current);
     };
   }, []);
 
@@ -352,9 +463,11 @@ export const WheelMode: React.FC<WheelModeProps> = ({
               { sec: 4, label: 'Nhanh (4s)' },
               { sec: 6, label: 'Vừa (6s)' },
               { sec: 9, label: 'Hồi hộp (9s)' },
+              { sec: 12, label: 'Cực căng (12s)' },
             ].map((opt) => (
               <button
                 key={opt.sec}
+                id={`wheel-dur-${opt.sec}`}
                 type="button"
                 className={spinDurationSec === opt.sec ? 'active' : ''}
                 disabled={isSpinning}
@@ -377,7 +490,9 @@ export const WheelMode: React.FC<WheelModeProps> = ({
       <div className="wheel-stage">
         <div ref={wrapRef} className="wheel-wrap">
           <svg
-            className={`wheel-pointer ${pointerKick ? 'kick' : ''}`}
+            className={`wheel-pointer ${
+              pointerKick === 'hard' ? 'kick-hard' : pointerKick === 'soft' ? 'kick' : ''
+            }`}
             viewBox="0 0 42 48"
             aria-hidden="true"
           >
@@ -402,8 +517,12 @@ export const WheelMode: React.FC<WheelModeProps> = ({
         </div>
 
         <div className="wheel-side-cta">
-          <div className="wheel-live-readout">
-            {isSpinning ? 'Kim đang chỉ vào...' : 'Đang dừng ở vị trí'}
+          <div className={`wheel-live-readout ${suspensePhase ? 'suspense' : ''}`}>
+            {suspensePhase
+              ? 'Sắp dừng... ráng thêm chút nữa!'
+              : isSpinning
+                ? 'Kim đang chỉ vào...'
+                : 'Đang dừng ở vị trí'}
             <strong>{pointerName || '—'}</strong>
           </div>
           <button

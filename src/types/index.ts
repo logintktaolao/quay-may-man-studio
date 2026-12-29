@@ -49,10 +49,13 @@ export interface EventPreset {
   updatedAt: string;
 }
 
+export type PrizeOrder = 'desc' | 'asc';
+
 export interface AppSettings {
   soundEnabled: boolean;
   autoRemoveWinner: boolean;
   spinDurationSec: number;
+  prizeOrder: PrizeOrder;
   theme: ThemeId;
   eventTitle: string;
   eventSubtitle: string;

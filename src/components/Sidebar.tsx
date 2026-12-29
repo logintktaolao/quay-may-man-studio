@@ -14,6 +14,8 @@ import {
   Search,
   ImagePlus,
   X,
+  ArrowUpNarrowWide,
+  ArrowDownWideNarrow,
 } from 'lucide-react';
 import {
   MODE_LABELS,
@@ -21,6 +23,7 @@ import {
   type EventPreset,
   type Participant,
   type Prize,
+  type PrizeOrder,
   type ThemeId,
 } from '../types';
 import {
@@ -40,6 +43,9 @@ interface SidebarProps {
   participants: Participant[];
   onParticipantsChange: (list: Participant[]) => void;
   prizes: Prize[];
+  orderedPrizes: Prize[];
+  prizeOrder: PrizeOrder;
+  onPrizeOrderChange: (order: PrizeOrder) => void;
   selectedPrizeId: string | null;
   onSelectPrize: (id: string) => void;
   onPrizesChange: (list: Prize[]) => void;
@@ -71,6 +77,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
   participants,
   onParticipantsChange,
   prizes,
+  orderedPrizes,
+  prizeOrder,
+  onPrizeOrderChange,
   selectedPrizeId,
   onSelectPrize,
   onPrizesChange,
@@ -471,13 +480,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
             </button>
           </div>
 
-          <div className="sidebar-row" style={{ justifyContent: 'space-between' }}>
+          <div className="sidebar-row" style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: 6 }}>
             <span className="sidebar-section-title">Cơ cấu giải hiện tại</span>
             <button
               type="button"
               className="btn btn-secondary btn-sm"
               onClick={() => {
                 onPrizesChange(prizes.map((p) => ({ ...p, remainingQuantity: p.totalQuantity })));
+                const firstInOrder = orderedPrizes[0];
+                if (firstInOrder) onSelectPrize(firstInOrder.id);
                 notify('Đã đặt lại số lượng tất cả giải');
               }}
             >
@@ -485,8 +496,29 @@ export const Sidebar: React.FC<SidebarProps> = ({
             </button>
           </div>
 
+          <div className="segmented" role="group" aria-label="Thứ tự trao giải" style={{ width: '100%' }}>
+            <button
+              id="btn-order-desc"
+              type="button"
+              className={prizeOrder === 'desc' ? 'active' : ''}
+              style={{ flex: 1, justifyContent: 'center' }}
+              onClick={() => onPrizeOrderChange('desc')}
+            >
+              <ArrowDownWideNarrow size={13} /> Cao → Thấp
+            </button>
+            <button
+              id="btn-order-asc"
+              type="button"
+              className={prizeOrder === 'asc' ? 'active' : ''}
+              style={{ flex: 1, justifyContent: 'center' }}
+              onClick={() => onPrizeOrderChange('asc')}
+            >
+              <ArrowUpNarrowWide size={13} /> Thấp → Cao
+            </button>
+          </div>
+
           <div className="list-stack">
-            {prizes.map((pr) => (
+            {orderedPrizes.map((pr, idx) => (
               <div
                 key={pr.id}
                 className={`panel-card ${selectedPrizeId === pr.id ? 'selected' : ''}`}
@@ -496,7 +528,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 <div className="panel-card-head">
                   <div style={{ minWidth: 0 }}>
                     <div style={{ fontSize: 11, fontWeight: 800, color: 'var(--accent)', textTransform: 'uppercase' }}>
-                      {pr.tier || 'Giải thưởng'}
+                      #{idx + 1} · {pr.tier || 'Giải thưởng'}
                     </div>
                     <div style={{ fontSize: 13.5, fontWeight: 800 }}>{pr.name}</div>
                   </div>

@@ -115,6 +115,9 @@ body.stage-mode .wheel-wrap {
 .wheel-pointer.kick {
   transform: translateX(-50%) rotate(-18deg);
 }
+.wheel-pointer.kick-hard {
+  transform: translateX(-50%) rotate(-24deg);
+}
 
 .wheel-center-btn {
   position: absolute;
@@ -157,6 +160,12 @@ body.stage-mode .wheel-wrap {
   background: var(--bg-surface-muted);
   border: 1px solid var(--border-subtle);
   width: 100%;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+.wheel-live-readout.suspense {
+  border-color: var(--accent-2);
+  background: var(--accent-2-soft);
+  color: var(--accent-2);
 }
 .wheel-live-readout strong {
   display: block;

@@ -1,11 +1,13 @@
 import React from 'react';
-import { Gift, Users } from 'lucide-react';
-import type { Prize } from '../types';
+import { Gift, Users, ArrowUpNarrowWide, ArrowDownWideNarrow } from 'lucide-react';
+import type { Prize, PrizeOrder } from '../types';
 
 interface PrizeBarProps {
   prizes: Prize[];
   selectedPrizeId: string | null;
   onSelectPrize: (id: string) => void;
+  prizeOrder: PrizeOrder;
+  onTogglePrizeOrder: () => void;
   activeCount: number;
   totalCount: number;
   autoRemoveWinner: boolean;
@@ -16,6 +18,8 @@ export const PrizeBar: React.FC<PrizeBarProps> = ({
   prizes,
   selectedPrizeId,
   onSelectPrize,
+  prizeOrder,
+  onTogglePrizeOrder,
   activeCount,
   totalCount,
   autoRemoveWinner,
@@ -44,6 +48,23 @@ export const PrizeBar: React.FC<PrizeBarProps> = ({
                 </option>
               ))}
             </select>
+            <button
+              id="btn-toggle-prize-order"
+              type="button"
+              className={`btn btn-sm ${prizeOrder === 'asc' ? 'btn-primary' : 'btn-secondary'}`}
+              title="Đổi thứ tự trao giải (Từ cao xuống thấp hoặc Từ thấp đến cao)"
+              onClick={onTogglePrizeOrder}
+            >
+              {prizeOrder === 'asc' ? (
+                <>
+                  <ArrowUpNarrowWide size={14} /> Thấp → Cao
+                </>
+              ) : (
+                <>
+                  <ArrowDownWideNarrow size={14} /> Cao → Thấp
+                </>
+              )}
+            </button>
             {selected && (
               <span
                 className={`stat-chip ${selected.remainingQuantity === 0 ? 'warn' : ''}`}
