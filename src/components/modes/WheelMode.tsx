@@ -66,6 +66,14 @@ function getCssVar(name: string, fallback: string): string {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
 }
 
+/** Real bearing + air-drag deceleration: dv/dt = -(mu + c*v), strictly decreasing velocity to 0 at t=1. */
+function evalFrictionEase(t: number, drag: number): number {
+  if (t <= 0) return 0;
+  if (t >= 1) return 1;
+  const ec = Math.exp(drag);
+  return (ec - Math.exp(drag * (1 - t)) - drag * t) / (ec - 1 - drag);
+}
+
 export const WheelMode: React.FC<WheelModeProps> = ({
   activeParticipants,
   selectedPrize,
@@ -267,77 +275,29 @@ export const WheelMode: React.FC<WheelModeProps> = ({
     if (winIdx < 0) return;
 
     const targetWedge = wedges[winIdx];
-    const useSuspense = spinDurationSec >= 6 && wedges.length >= 2;
+    const isLongSpin = spinDurationSec >= 6 && wedges.length >= 2;
     const startRot = rotationRef.current;
     const currentMod = ((startRot % TAU) + TAU) % TAU;
 
-    let endRot = startRot;
-    let mainDist = 0;
-    let tSplit = 1;
-    let epsilon = 0;
-    let phase2Lut: number[] = [];
-
-    if (useSuspense) {
-      // Clockwise rotation decreases wheel-local pointer angle, so pointer enters targetWedge from targetWedge.end
-      const prevWedge = wedges[(winIdx + 1) % wedges.length];
-      const creepIn = Math.min(targetWedge.span * (0.14 + 0.22 * cryptoRandomFloat()), 0.22);
-      const targetLocal = targetWedge.end - creepIn;
-      const prePegGap = Math.min(prevWedge.span * (0.28 + 0.14 * cryptoRandomFloat()), 0.13);
-      const creepTotal = prePegGap + creepIn;
-
-      const desiredMod = (((POINTER_ANGLE - targetLocal) % TAU) + TAU) % TAU;
-      let deltaMod = desiredMod - currentMod;
-      if (deltaMod <= 0) deltaMod += TAU;
-
-      const extraTurns = spinDurationSec >= 12 ? 13 : spinDurationSec >= 9 ? 10 : 7;
-      endRot = startRot + extraTurns * TAU + deltaMod;
-      mainDist = endRot - startRot - creepTotal;
-      tSplit = spinDurationSec >= 12 ? 0.75 : spinDurationSec >= 9 ? 0.74 : 0.72;
-
-      // Match entry velocity across tSplit (C1 continuity) into a monotonic peg-crawl bump
-      const v0Target = 0.16 * creepTotal;
-      epsilon = Math.min(0.025, (v0Target * tSplit) / ((1 - tSplit) * mainDist));
-      const v0 = (epsilon * mainDist * (1 - tSplit)) / tSplit;
-
-      const samples = 120;
-      const ds = 1 / samples;
-      const baseVals: number[] = [];
-      const bumpVals: number[] = [];
-      for (let k = 0; k <= samples; k++) {
-        const s = k * ds;
-        baseVals.push(v0 * Math.pow(1 - s, 2.2));
-        bumpVals.push(Math.exp(-Math.pow((s - 0.62) / 0.18, 2)) * Math.sin(Math.PI * s));
-      }
-
-      let i1 = 0;
-      let i2 = 0;
-      for (let k = 0; k < samples; k++) {
-        i1 += 0.5 * (baseVals[k] + baseVals[k + 1]) * ds;
-        i2 += 0.5 * (bumpVals[k] + bumpVals[k + 1]) * ds;
-      }
-      const amp = i2 > 0 ? Math.max(0, (creepTotal - i1) / i2) : 0;
-
-      phase2Lut = [0];
-      let acc = 0;
-      for (let k = 0; k < samples; k++) {
-        const vA = baseVals[k] + amp * bumpVals[k];
-        const vB = baseVals[k + 1] + amp * bumpVals[k + 1];
-        acc += 0.5 * (vA + vB) * ds;
-        phase2Lut.push(acc);
-      }
-      const scale = acc > 0 ? creepTotal / acc : 1;
-      for (let k = 1; k <= samples; k++) {
-        phase2Lut[k] *= scale;
-      }
-      phase2Lut[samples] = creepTotal;
+    // Land gently inside the entry half of the winning slice on longer spins so natural
+    // coasting momentum crosses the final peg smoothly with zero stop-and-go jump.
+    let targetLocal: number;
+    if (isLongSpin) {
+      const creepIn = Math.min(targetWedge.span * (0.12 + 0.24 * cryptoRandomFloat()), 0.22);
+      targetLocal = targetWedge.end - creepIn;
     } else {
-      const targetLocal = targetWedge.start + (0.18 + 0.64 * cryptoRandomFloat()) * targetWedge.span;
-      const desiredMod = (((POINTER_ANGLE - targetLocal) % TAU) + TAU) % TAU;
-      let deltaMod = desiredMod - currentMod;
-      if (deltaMod <= 0) deltaMod += TAU;
-      const extraTurns = 5;
-      endRot = startRot + extraTurns * TAU + deltaMod;
+      targetLocal = targetWedge.start + (0.18 + 0.64 * cryptoRandomFloat()) * targetWedge.span;
     }
+
+    const desiredMod = (((POINTER_ANGLE - targetLocal) % TAU) + TAU) % TAU;
+    let deltaMod = desiredMod - currentMod;
+    if (deltaMod <= 0) deltaMod += TAU;
+
+    const drag =
+      spinDurationSec >= 12 ? 4.6 : spinDurationSec >= 9 ? 4.3 : spinDurationSec >= 6 ? 3.8 : 3.0;
+    const extraTurns =
+      spinDurationSec >= 12 ? 12 : spinDurationSec >= 9 ? 9 : spinDurationSec >= 6 ? 6 : 5;
+    const endRot = startRot + extraTurns * TAU + deltaMod;
 
     const durationMs = spinDurationSec * 1000;
     const startTime = performance.now();
@@ -350,31 +310,15 @@ export const WheelMode: React.FC<WheelModeProps> = ({
     setSuspensePhase(false);
     lastWedgeRef.current = findWedgeAtPointer(startRot);
 
-    let enteredSuspense = false;
+    let enteredSlowdown = false;
     const frame = (now: number) => {
       const t = Math.min(1, (now - startTime) / durationMs);
-      let rot: number;
+      const eased = evalFrictionEase(t, drag);
+      const rot = startRot + (endRot - startRot) * eased;
 
-      if (useSuspense) {
-        if (t <= tSplit) {
-          const u = t / tSplit;
-          const p1 = (1 - epsilon) * (1 - Math.pow(1 - u, 3.5)) + epsilon * u;
-          rot = startRot + mainDist * p1;
-        } else {
-          if (!enteredSuspense) {
-            enteredSuspense = true;
-            setSuspensePhase(true);
-          }
-          const s = Math.min(1, (t - tSplit) / (1 - tSplit));
-          const pos = s * (phase2Lut.length - 1);
-          const idx = Math.min(phase2Lut.length - 2, Math.floor(pos));
-          const frac = pos - idx;
-          const phase2Delta = phase2Lut[idx] + (phase2Lut[idx + 1] - phase2Lut[idx]) * frac;
-          rot = startRot + mainDist + phase2Delta;
-        }
-      } else {
-        const eased = 1 - Math.pow(1 - t, 4);
-        rot = startRot + (endRot - startRot) * eased;
+      if (isLongSpin && !enteredSlowdown && t >= 0.72) {
+        enteredSlowdown = true;
+        setSuspensePhase(true);
       }
 
       rotationRef.current = rot;
@@ -384,12 +328,12 @@ export const WheelMode: React.FC<WheelModeProps> = ({
       if (curIdx !== lastWedgeRef.current && curIdx >= 0) {
         lastWedgeRef.current = curIdx;
         setPointerName(wedges[curIdx]?.participant.name ?? '');
-        const isFinalCreep = useSuspense && t >= tSplit;
-        const pitch = isFinalCreep ? 0.78 : 0.9 + (1 - t) * 0.35;
+        const isSlow = isLongSpin && t >= 0.78;
+        const pitch = isSlow ? 0.84 : 0.9 + (1 - t) * 0.35;
         playTick(pitch);
-        setPointerKick(isFinalCreep ? 'hard' : 'soft');
+        setPointerKick('soft');
         if (kickTimerRef.current) window.clearTimeout(kickTimerRef.current);
-        kickTimerRef.current = window.setTimeout(() => setPointerKick('none'), isFinalCreep ? 130 : 65);
+        kickTimerRef.current = window.setTimeout(() => setPointerKick('none'), isSlow ? 110 : 65);
       }
 
       if (t < 1) {
@@ -411,7 +355,7 @@ export const WheelMode: React.FC<WheelModeProps> = ({
               : 'Vòng quay may mắn',
             winners: [targetWedge.participant],
           });
-        }, useSuspense ? 350 : 150);
+        }, 250);
       }
     };
 
@@ -460,10 +404,10 @@ export const WheelMode: React.FC<WheelModeProps> = ({
         <div className="mode-toolbar-group">
           <div className="segmented" role="group" aria-label="Thời gian quay">
             {[
-              { sec: 4, label: 'Nhanh (4s)' },
-              { sec: 6, label: 'Vừa (6s)' },
-              { sec: 9, label: 'Hồi hộp (9s)' },
-              { sec: 12, label: 'Cực căng (12s)' },
+              { sec: 4, label: '4s · Nhanh' },
+              { sec: 6, label: '6s · Vừa' },
+              { sec: 9, label: '9s · Chậm' },
+              { sec: 12, label: '12s · Kịch tính' },
             ].map((opt) => (
               <button
                 key={opt.sec}
@@ -519,7 +463,7 @@ export const WheelMode: React.FC<WheelModeProps> = ({
         <div className="wheel-side-cta">
           <div className={`wheel-live-readout ${suspensePhase ? 'suspense' : ''}`}>
             {suspensePhase
-              ? 'Sắp dừng... ráng thêm chút nữa!'
+              ? 'Đang giảm tốc...'
               : isSpinning
                 ? 'Kim đang chỉ vào...'
                 : 'Đang dừng ở vị trí'}
