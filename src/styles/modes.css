@@ -1,0 +1,840 @@
+/* ==========================================================================
+   Quay May Mắn Studio — Dedicated Styles for All 6 Lucky Draw Modes
+   ========================================================================== */
+
+.mode-container {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  padding: 16px 20px 20px;
+  gap: 14px;
+}
+
+.mode-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.mode-toolbar-group {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.mode-hint-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--ink-secondary);
+  background: var(--gold-soft);
+  padding: 5px 10px;
+  border-radius: var(--radius-full);
+  font-weight: 600;
+}
+
+.empty-state {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  text-align: center;
+  color: var(--ink-muted);
+  padding: 40px 20px;
+}
+.empty-state h3 {
+  margin: 0;
+  color: var(--ink-primary);
+  font-size: 18px;
+}
+
+/* ==========================================================================
+   1. Classic Weighted Wheel Mode
+   ========================================================================== */
+.wheel-stage {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+  min-height: 0;
+  flex-wrap: wrap;
+}
+
+.wheel-wrap {
+  position: relative;
+  width: min(490px, 100%, calc(100dvh - 235px));
+  aspect-ratio: 1 / 1;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+body.stage-mode .mode-container {
+  padding: 10px 16px 12px;
+  gap: 8px;
+}
+
+body.stage-mode .wheel-wrap {
+  width: min(560px, 85vw, calc(100dvh - 275px));
+}
+
+.wheel-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.wheel-pointer {
+  position: absolute;
+  top: -8px;
+  left: 50%;
+  transform: translateX(-50%) rotate(0deg);
+  transform-origin: 50% 18%;
+  z-index: 6;
+  width: 38px;
+  height: 44px;
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.28));
+  pointer-events: none;
+  transition: transform 0.08s ease-out;
+}
+.wheel-pointer.kick {
+  transform: translateX(-50%) rotate(-18deg);
+}
+
+.wheel-center-btn {
+  position: absolute;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  border: 4px solid var(--bg-surface);
+  background: var(--wheel-hub-bg);
+  color: var(--wheel-hub-fg);
+  font-weight: 800;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.32);
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  transition: transform 0.16s var(--ease-spring), filter 0.15s;
+}
+.wheel-center-btn:hover:not(:disabled) {
+  transform: scale(1.07);
+}
+.wheel-center-btn:active:not(:disabled) {
+  transform: scale(0.95);
+}
+
+.wheel-side-cta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  max-width: 240px;
+}
+
+.wheel-live-readout {
+  font-size: 13px;
+  color: var(--ink-secondary);
+  line-height: 1.5;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: var(--bg-surface-muted);
+  border: 1px solid var(--border-subtle);
+  width: 100%;
+}
+.wheel-live-readout strong {
+  display: block;
+  font-size: 15px;
+  color: var(--ink-primary);
+  margin-top: 2px;
+}
+
+/* ==========================================================================
+   2. Slot Reel Stage / YEP Mode
+   ========================================================================== */
+.slot-stage {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  padding: 8px 0;
+}
+
+.slot-single-cabinet {
+  width: min(780px, 100%);
+  padding: 28px 26px;
+  border-radius: var(--radius-xl);
+  background: var(--reel-bg);
+  border: 3px solid var(--reel-border);
+  box-shadow: var(--shadow-lg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+}
+
+.slot-code-reels {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(8px, 1.4vw, 14px);
+  flex-wrap: nowrap;
+}
+
+.slot-reel-cell {
+  width: clamp(54px, 9vw, 88px);
+  height: clamp(72px, 12vw, 114px);
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.08);
+  border: 2px solid rgba(255, 255, 255, 0.16);
+  display: grid;
+  place-items: center;
+  font-family: var(--font-mono);
+  font-size: clamp(32px, 5.2vw, 54px);
+  font-weight: 700;
+  color: var(--reel-fg);
+  font-variant-numeric: tabular-nums;
+  position: relative;
+  overflow: hidden;
+  transition: border-color 0.2s, transform 0.18s var(--ease-spring), background 0.2s;
+}
+.slot-reel-cell::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.35) 0%, transparent 24%, transparent 76%, rgba(0, 0, 0, 0.35) 100%);
+  pointer-events: none;
+}
+.slot-reel-cell.locked {
+  border-color: var(--reel-border);
+  background: rgba(255, 255, 255, 0.14);
+  transform: scale(1.04);
+}
+.slot-reel-cell.spinning {
+  animation: reelJitter 0.12s infinite linear;
+}
+@keyframes reelJitter {
+  0%, 100% { transform: translateY(-2px); }
+  50% { transform: translateY(2px); }
+}
+
+.slot-name-banner {
+  min-height: 82px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 4px;
+}
+.slot-name-main {
+  font-family: var(--font-display);
+  font-size: clamp(26px, 4.2vw, 48px);
+  font-weight: 800;
+  color: #FFFFFF;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+.slot-dept-sub {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--reel-fg);
+  opacity: 0.9;
+}
+
+.slot-batch-grid {
+  width: 100%;
+  max-width: 980px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 12px;
+}
+
+.slot-batch-card {
+  padding: 16px 14px;
+  border-radius: var(--radius-md);
+  background: var(--reel-bg);
+  color: #FFFFFF;
+  border: 2px solid rgba(255, 255, 255, 0.12);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 6px;
+  transition: border-color 0.2s, transform 0.22s var(--ease-spring);
+}
+.slot-batch-card.locked {
+  border-color: var(--reel-border);
+  transform: translateY(-2px);
+}
+.slot-batch-index {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--reel-fg);
+  opacity: 0.85;
+}
+.slot-batch-name {
+  font-size: 19px;
+  font-weight: 800;
+  line-height: 1.25;
+  min-height: 24px;
+}
+.slot-batch-meta {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.slot-result-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* ==========================================================================
+   3. Mystery Wall (Bao Lì Xì / Túi Mù / Hộp Quà)
+   ========================================================================== */
+.mystery-grid {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(126px, 1fr));
+  gap: 14px;
+  align-content: start;
+  padding: 6px 2px;
+}
+
+.mystery-tile {
+  aspect-ratio: 3 / 3.9;
+  border: none;
+  padding: 0;
+  background: transparent;
+  perspective: 900px;
+  cursor: pointer;
+}
+
+.mystery-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.55s var(--ease-spring);
+}
+.mystery-tile.opened .mystery-inner {
+  transform: rotateY(180deg);
+}
+.mystery-tile:not(.opened):hover .mystery-front {
+  transform: translateY(-4px) scale(1.02);
+}
+
+.mystery-front,
+.mystery-back {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-md);
+  backface-visibility: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 10px;
+  text-align: center;
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+/* Skin: Bao Lì Xì */
+.skin-envelope .mystery-front {
+  background: linear-gradient(160deg, #C81D2B 0%, #8E111C 100%);
+  border: 2px solid #F4B942;
+  color: #FFF2CC;
+  box-shadow: 0 10px 22px -10px rgba(94, 13, 23, 0.55);
+  overflow: hidden;
+}
+.skin-envelope .mystery-front::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -10%;
+  right: -10%;
+  height: 36%;
+  border-bottom: 2px solid rgba(244, 185, 66, 0.72);
+  border-radius: 0 0 50% 50%;
+  background: rgba(255, 255, 255, 0.06);
+}
+.skin-envelope .seal-badge {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #F4B942;
+  color: #6B0E18;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 18px;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25);
+  z-index: 1;
+}
+
+/* Skin: Túi Mù (Blind Bag) */
+.skin-blindbag .mystery-front {
+  background: linear-gradient(165deg, #1E3A5F 0%, #0F233D 100%);
+  border: 2px dashed rgba(255, 255, 255, 0.45);
+  color: #FFF8E7;
+  box-shadow: 0 10px 22px -10px rgba(15, 35, 61, 0.48);
+  position: relative;
+}
+.skin-blindbag .mystery-front::before {
+  content: 'XÉ MỞ';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  padding: 5px 0;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  background: rgba(242, 165, 22, 0.92);
+  color: #161E2E;
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+  border-bottom: 2px dashed rgba(22, 30, 46, 0.4);
+}
+.skin-blindbag .seal-badge {
+  margin-top: 2px;
+  margin-bottom: 10px;
+  font-size: 26px;
+  font-weight: 800;
+  color: #F4B942;
+}
+
+/* Skin: Hộp Quà (Gift Box) */
+.skin-giftbox .mystery-front {
+  background: linear-gradient(155deg, #0D7A5F 0%, #095845 100%);
+  border: 2px solid #E5B85B;
+  color: #FFF9EB;
+  box-shadow: 0 10px 22px -10px rgba(9, 88, 69, 0.45);
+  overflow: hidden;
+}
+.skin-giftbox .mystery-front::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 14px;
+  transform: translateX(-50%);
+  background: rgba(229, 184, 91, 0.85);
+}
+.skin-giftbox .mystery-front::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 46%;
+  height: 14px;
+  transform: translateY(-50%);
+  background: rgba(229, 184, 91, 0.85);
+}
+.skin-giftbox .seal-badge {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #FFF9EB;
+  color: #095845;
+  border: 2px solid #E5B85B;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  font-size: 16px;
+  z-index: 2;
+}
+
+.mystery-num {
+  position: absolute;
+  bottom: 10px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  opacity: 0.9;
+  z-index: 2;
+}
+
+.mystery-back {
+  transform: rotateY(180deg);
+  background: var(--bg-surface-muted);
+  border: 2px solid var(--gold);
+  color: var(--ink-primary);
+  box-shadow: var(--shadow-md);
+  gap: 6px;
+}
+.mystery-back-label {
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.25;
+  word-break: break-word;
+}
+.mystery-back-sub {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--ink-secondary);
+}
+
+/* ==========================================================================
+   4. Card Flip & Foil Scratch Card Mode
+   ========================================================================== */
+.cards-grid {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 14px;
+  align-content: start;
+  padding: 6px 2px;
+}
+.cards-grid.shuffling .flip-card {
+  animation: cardShuffle 0.45s ease-in-out;
+}
+@keyframes cardShuffle {
+  0%, 100% { transform: scale(1) rotate(0deg); }
+  50% { transform: scale(0.92) rotate(3deg); }
+}
+
+.flip-card {
+  aspect-ratio: 2.5 / 3.5;
+  border: none;
+  padding: 0;
+  background: transparent;
+  perspective: 1000px;
+  cursor: pointer;
+}
+.flip-card-inner {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  transform-style: preserve-3d;
+  transition: transform 0.6s var(--ease-spring);
+}
+.flip-card.flipped .flip-card-inner {
+  transform: rotateY(180deg);
+}
+.flip-face {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-md);
+  backface-visibility: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  text-align: center;
+}
+.flip-back {
+  background: var(--reel-bg);
+  border: 2px solid var(--gold);
+  color: var(--gold);
+  box-shadow: var(--shadow-md);
+}
+.flip-back-pattern {
+  width: calc(100% - 14px);
+  height: calc(100% - 14px);
+  border: 1.5px solid rgba(229, 184, 91, 0.45);
+  border-radius: 9px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.flip-front {
+  transform: rotateY(180deg);
+  background: var(--bg-surface);
+  border: 2px solid var(--accent);
+  box-shadow: var(--shadow-md);
+  gap: 6px;
+}
+
+/* Foil Scratch Card */
+.scratch-stage {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+}
+
+.scratch-card-frame {
+  position: relative;
+  width: min(520px, 100%);
+  height: 270px;
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+  border: 3px solid var(--gold);
+  box-shadow: var(--shadow-lg);
+  background: var(--bg-surface-muted);
+  user-select: none;
+}
+
+.scratch-underlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 24px;
+  text-align: center;
+  background: linear-gradient(135deg, var(--bg-surface) 0%, var(--bg-surface-muted) 100%);
+}
+.scratch-prize-label {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent-2);
+}
+.scratch-winner-name {
+  font-family: var(--font-display);
+  font-size: clamp(26px, 4.2vw, 40px);
+  font-weight: 800;
+  line-height: 1.15;
+  color: var(--ink-primary);
+}
+.scratch-winner-meta {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink-secondary);
+}
+
+.scratch-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: crosshair;
+  transition: opacity 0.45s ease;
+}
+.scratch-canvas.revealed {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.scratch-progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: min(520px, 100%);
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ink-secondary);
+}
+.progress-track {
+  flex: 1;
+  height: 8px;
+  border-radius: 99px;
+  background: var(--bg-surface-muted);
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+}
+.progress-fill {
+  height: 100%;
+  background: var(--accent);
+  transition: width 0.12s linear;
+}
+
+/* ==========================================================================
+   5. Mascot Race Mode
+   ========================================================================== */
+.race-stage {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+}
+
+.race-live-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-height: 32px;
+}
+
+.rank-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: var(--radius-full);
+  background: var(--bg-surface-muted);
+  border: 1px solid var(--border-subtle);
+  font-size: 12px;
+  font-weight: 700;
+}
+.rank-pill.first {
+  background: var(--gold-soft);
+  border-color: var(--gold);
+  color: var(--ink-primary);
+}
+
+.race-canvas-wrap {
+  flex: 1;
+  min-height: 320px;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  border: 2px solid var(--border-strong);
+  box-shadow: var(--shadow-md);
+  position: relative;
+}
+
+.race-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* ==========================================================================
+   6. Team Splitter & Secret Santa Mode
+   ========================================================================== */
+.teams-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 14px;
+  align-content: start;
+}
+
+.team-card {
+  border-radius: var(--radius-md);
+  background: var(--bg-surface-muted);
+  border: 1px solid var(--border-subtle);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.team-card-header {
+  padding: 10px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+}
+.team-name-input {
+  border: 1px solid transparent;
+  background: transparent;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--ink-primary);
+  padding: 2px 4px;
+  border-radius: 5px;
+  width: 100%;
+}
+.team-name-input:focus {
+  outline: none;
+  border-color: var(--accent);
+  background: var(--bg-surface-muted);
+}
+
+.team-members {
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.team-member-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 13px;
+  padding: 5px 8px;
+  border-radius: 7px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+}
+.team-member-dept {
+  font-size: 11px;
+  color: var(--ink-muted);
+  font-weight: 600;
+}
+
+.santa-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
+  gap: 12px;
+  align-content: start;
+}
+
+.santa-card {
+  padding: 14px;
+  border-radius: var(--radius-md);
+  background: var(--bg-surface-muted);
+  border: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.santa-card.viewed {
+  border-color: var(--accent);
+  opacity: 0.88;
+}
+.santa-giver-name {
+  font-size: 15px;
+  font-weight: 800;
+}
+.santa-giver-meta {
+  font-size: 11.5px;
+  color: var(--ink-muted);
+  font-family: var(--font-mono);
+}
+.santa-reveal-box {
+  padding: 12px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  border: 1px dashed var(--accent);
+  text-align: center;
+}
+.santa-reveal-box strong {
+  display: block;
+  font-size: 16px;
+  color: var(--accent);
+  margin-top: 2px;
+}
+
+/* Responsive tweaks */
+@media (max-width: 720px) {
+  .wheel-stage {
+    flex-direction: column;
+    gap: 16px;
+  }
+  .wheel-side-cta {
+    max-width: 100%;
+    width: 100%;
+    align-items: center;
+    text-align: center;
+  }
+  .slot-code-reels {
+    gap: 5px;
+  }
+}
